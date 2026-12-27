@@ -97,7 +97,7 @@ class Engine:
     def _phone_key(self, ship: dict, channel: str) -> str | None:
         """Phone-level opt-out applies to the real feed only, scoped per tenant.
         Eval/sandbox NDRs all share one test phone number, so there we opt out per shipment."""
-        if channel == "eval":
+        if channel in ("eval", "demo"):
             return None
         h = phone_hash((ship.get("customer") or {}).get("phone"))
         return f"{ship.get('tenant')}:{h}" if h else None
@@ -686,6 +686,61 @@ class Engine:
                                 action="opt-out", payload={}, outcome_version=OPT_OUT_VERSION)
         return reply
 
+    # ------------------------------------------------------------------ voice (bonus)
+    async def voice_choice(self, cid: str, digit: str) -> tuple[str, dict]:
+        """Keypad result from the outbound call. Returns (voice template key, kwargs)."""
+        from app import voice
+        async with self.lock(cid):
+            c = self.load(cid)
+            ship = load_shipment(self.db, c["tenant"], c["awb"]) or {}
+            kw = {"brand": self.ctx(c, ship)["brand"]}
+            if c["opted_out"]:
+                return "done_stop", kw
+            self.db.add_message(cid, "customer", f"[voice keypad] {digit}")
+            self.ev(c, "voice_input", {"digit": digit})
+            d = c["draft"]
+            if digit == "9":
+                await self._opt_out(c, ship)
+                return "done_stop", kw
+            if digit == "1":
+                off = voice.offer()
+                if not off:
+                    return "failed", kw
+                d.update(intent="reattempt", date=off[0].isoformat(), slot=off[1])
+                kw.update(day=voice.spoken_day(off[0], c.get("language")), slot=voice.SLOT_SPOKEN[voice.vlang(c.get("language"))][off[1]])
+                done_key = "done_reattempt"
+            elif digit == "2":
+                d.update(intent="rto", rto_reason="customer_refused_voice")
+                done_key = "done_rto"
+            else:
+                return "no_input", kw
+            d["proposal_version"] = (c.get("outcome_version") or 0) + 1
+            self.ev(c, "outcome_confirmed", {"intent": d["intent"], "via": "voice_keypad"})
+            msgs = await self._execute(c, ship)
+            self.say(c, msgs)
+            self.save(c)
+            if c["state"] == "RESOLVED":
+                return done_key, kw
+            if c["state"] == "WRITING":
+                return "pending", kw
+            return "failed", kw
+
+    async def maybe_call(self, c: dict) -> bool:
+        """After the reminder got no reply: one outbound call (verified test number only)."""
+        from app import voice
+        if not voice.enabled() or c["draft"].get("voice_called") or c["opted_out"]:
+            return False
+        try:
+            sid = await voice.place_call(c["token"])
+        except Exception as e:  # noqa: BLE001
+            self.ev(c, "voice_call_failed", {"error": type(e).__name__})
+            return False
+        c["draft"]["voice_called"] = True
+        self.db.ex("INSERT INTO llm_calls (conversation_id, input_tokens, output_tokens, cost_inr, created_at) VALUES (?,?,?,?,?)",
+                   (c["id"], 0, 0, voice.COST_PER_CALL_INR, now_utc()))
+        self.ev(c, "voice_call_placed", {"call_sid": sid, "to": "verified test number"})
+        return True
+
     # ------------------------------------------------------------------ ops
     def takeover(self, cid: str, operator: str = "ops") -> None:
         c = self.load(cid)
@@ -754,6 +809,7 @@ class Engine:
                 else:
                     rem = datetime.fromisoformat(c["reminded_at"])
                     if (not last_cust or last_cust < rem) and (now - rem).total_seconds() / 60 >= handoff_min:
+                        await self.maybe_call(c)
                         self.set_state(c, "NEEDS_OPS", "no_reply")
                         self.ev(c, "no_reply_handoff", {})
                         self.save(c)

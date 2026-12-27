@@ -335,3 +335,27 @@ def test_feed_opt_out_blocks_same_phone(app_client):
     asyncio.run(ingest_event(app.state.db, app.state.engine, ev2))
     c2 = app.state.db.one("SELECT state FROM conversations WHERE awb='L2'")
     assert c2["state"] == "OPTED_OUT"
+
+
+def test_landing_page_and_demo(app_client):
+    r = app_client.get("/")
+    assert r.status_code == 200 and "Try it as a customer" in r.text
+
+
+def test_voice_keypad_books_and_signature(app_client, monkeypatch):
+    import base64, hashlib, hmac
+    from app import voice
+    cid, _ = start(app_client, "V1")
+    import asyncio
+    key, kw = asyncio.run(app_client.app_ref.state.engine.voice_choice(cid, "1"))
+    assert key == "done_reattempt"
+    assert ship(app_client, "V1")["next_attempt"]["date"] == "2030-01-09"
+    cid2, _ = start(app_client, "V2")
+    key, _ = asyncio.run(app_client.app_ref.state.engine.voice_choice(cid2, "9"))
+    assert key == "done_stop" and ship(app_client, "V2")["opted_out"] is True
+    monkeypatch.setattr(voice, "TOKEN", "secret")
+    params = {"Digits": "1", "CallSid": "CA1"}
+    url = "https://x.example/voice/gather/t"
+    sig = base64.b64encode(hmac.new(b"secret", (url + "CallSidCA1Digits1").encode(), hashlib.sha1).digest()).decode()
+    assert voice.valid_signature(url, params, sig)
+    assert not voice.valid_signature(url, params, "bad")

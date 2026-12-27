@@ -71,10 +71,6 @@ def create_app(db: DB | None = None, background: bool = True) -> FastAPI:
             "last_poll": app.state.poller.last_run,
         }
 
-    @app.get("/", response_class=HTMLResponse)
-    async def root():
-        return HTMLResponse("<h1>Dellivery NDR Rescue</h1><p><a href='/ops'>Ops console</a> · <a href='/health'>health</a></p>")
-
     @app.post("/webhooks/tms")
     async def webhook(request: Request):
         try:
@@ -92,6 +88,8 @@ def create_app(db: DB | None = None, background: bool = True) -> FastAPI:
         from app.eval_api import make_router as eval_router
         app.include_router(eval_router())
 
+    from app.web.landing import make_router as landing_router
+    app.include_router(landing_router())
     app.include_router(web_router())
     return app
 
