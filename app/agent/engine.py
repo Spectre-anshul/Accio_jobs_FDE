@@ -366,7 +366,7 @@ class Engine:
                 return [t("unclear", lg, question=self.question(c, ship))]
 
         # ---- brand rules
-        if new_intent and new_intent not in allowed and not (new_intent == "prepaid" and "prepaid" in allowed):
+        if new_intent and new_intent != "rto" and new_intent not in allowed:
             self.ev(c, "action_not_allowed", {"action": new_intent, "brand": ship.get("brand")})
             return [t("not_allowed", lg, brand=kw["brand"], question=self.question(c, ship))]
 

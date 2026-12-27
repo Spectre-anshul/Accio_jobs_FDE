@@ -296,3 +296,19 @@ def test_address_parser():
 def test_mask():
     m = mask("Call 9876543210, Flat 12 Rose Villa near Park, pin 560001", {"names": ["Ritu"]})
     assert "9876543210" not in m and "560001" not in m and "12" not in m
+
+
+def test_brand_action_switched_off_but_rto_always_allowed(app_client):
+    cid, _ = start(app_client, "J1", reason="COD_NOT_READY", brand="Demo Luxe")
+    out = say(app_client, cid, "I want to pay online")
+    assert "isn't available" in out[0]
+    assert not app_client.fake.write_calls
+    cid, _ = start(app_client, "J2", reason="CUSTOMER_REFUSED", brand="Demo Luxe")
+    say(app_client, cid, "I never ordered this. Cancel it.")
+    say(app_client, cid, "Yes, correct")
+    assert ship(app_client, "J2")["status"] == "RTO_INITIATED"
+
+
+def test_formal_brand_tone(app_client):
+    cid, msgs = start(app_client, "J3", brand="Demo Luxe")
+    assert "!" not in msgs[0]
