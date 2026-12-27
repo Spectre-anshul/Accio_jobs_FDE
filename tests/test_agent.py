@@ -312,3 +312,26 @@ def test_brand_action_switched_off_but_rto_always_allowed(app_client):
 def test_formal_brand_tone(app_client):
     cid, msgs = start(app_client, "J3", brand="Demo Luxe")
     assert "!" not in msgs[0]
+
+
+def test_eval_opt_out_is_per_shipment_even_with_shared_phone(app_client):
+    cid, _ = start(app_client, "K1", phone="9167021521")
+    say(app_client, cid, "STOP")
+    cid2, msgs = start(app_client, "K2", phone="9167021521")
+    assert msgs  # sandbox reuses one phone; a different shipment is still contacted
+
+
+def test_feed_opt_out_blocks_same_phone(app_client):
+    import asyncio
+    from app.ingest import ingest_event
+    from app.tms.client import register_key
+    app = app_client.app_ref
+    register_key("feed-key", "default")
+    ev1 = app_client.fake.add_ndr("L1", phone="9000000001")
+    asyncio.run(ingest_event(app.state.db, app.state.engine, ev1))
+    c1 = app.state.db.one("SELECT id FROM conversations WHERE awb='L1'")["id"]
+    asyncio.run(app.state.engine.handle(c1, "STOP"))
+    ev2 = app_client.fake.add_ndr("L2", phone="9000000001")
+    asyncio.run(ingest_event(app.state.db, app.state.engine, ev2))
+    c2 = app.state.db.one("SELECT state FROM conversations WHERE awb='L2'")
+    assert c2["state"] == "OPTED_OUT"

@@ -94,16 +94,24 @@ class Engine:
             text = text.replace("Done!", "Done.").replace("Ho gaya!", "Ho gaya.").replace("!", ".")
         return text
 
-    def is_opted_out_phone(self, ship: dict) -> bool:
+    def _phone_key(self, ship: dict, channel: str) -> str | None:
+        """Phone-level opt-out applies to the real feed only, scoped per tenant.
+        Eval/sandbox NDRs all share one test phone number, so there we opt out per shipment."""
+        if channel == "eval":
+            return None
         h = phone_hash((ship.get("customer") or {}).get("phone"))
-        return bool(h and self.db.one("SELECT 1 FROM opt_outs WHERE phone_hash=?", (h,)))
+        return f"{ship.get('tenant')}:{h}" if h else None
+
+    def is_opted_out_phone(self, ship: dict, channel: str = "chat") -> bool:
+        k = self._phone_key(ship, channel)
+        return bool(k and self.db.one("SELECT 1 FROM opt_outs WHERE phone_hash=?", (k,)))
 
     # ------------------------------------------------------------------ start
     async def start(self, ship: dict, key_ref: str, channel: str = "chat") -> tuple[dict, list[str]]:
         cid = "c_" + uuid.uuid4().hex[:20]
         ts = now_utc()
         lang = ship.get("preferred_language")
-        opted = self.is_opted_out_phone(ship) or bool((ship.get("raw_opted_out")))
+        opted = self.is_opted_out_phone(ship, channel) or bool(ship.get("raw_opted_out"))
         self.db.ex(
             "INSERT INTO conversations (id, tenant, awb, ndr_id, key_ref, token, channel, state, language, draft_json,"
             " owner, created_at, updated_at, opted_out) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?)",
@@ -663,9 +671,9 @@ class Engine:
     # ------------------------------------------------------------------ opt-out
     async def _opt_out(self, c: dict, ship: dict) -> list[str]:
         lg = self.lang(c)
-        h = phone_hash((ship.get("customer") or {}).get("phone"))
-        if h:
-            self.db.ex("INSERT OR IGNORE INTO opt_outs (phone_hash, created_at) VALUES (?,?)", (h, now_utc()))
+        k = self._phone_key(ship, c.get("channel") or "chat")
+        if k:
+            self.db.ex("INSERT OR IGNORE INTO opt_outs (phone_hash, created_at) VALUES (?,?)", (k, now_utc()))
         c["opted_out"] = 1
         cancelled = outbox.cancel_pending(self.db, c["id"])
         self.set_state(c, "OPTED_OUT", "customer_stop")

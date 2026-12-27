@@ -62,6 +62,7 @@ Lost response leads to one booking only · two "yes" messages lead to one bookin
 See [docs/eval_results.md](docs/eval_results.md) (filled in by `python evals/run_samples.py`).
 
 ## Limits
+- Opt-out is stored per shipment (TMS `opt-out` and our state) and, for the real feed, per phone number within that tenant. Evaluator and sandbox conversations skip the phone-level block because the sandbox gives every generated NDR the same test phone.
 - No real WhatsApp. The `/chat/{token}` page stands in for it.
 - Real delivery success needs courier results, which the sandbox doesn't provide. "Rescued" means a rescue action was written.
 - Evaluator API keys are lost if the server restarts (by design). Pending writes for those keys wait until the key is used again.
