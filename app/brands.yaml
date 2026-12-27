@@ -1,0 +1,22 @@
+# Per-brand settings (G2). Unknown brands fall back to `default`.
+# allowed_actions: reattempt, address, prepaid, rto
+# tone: friendly | formal   (formal drops emoji / exclamation marks)
+default:
+  display_name: null          # use the brand name from the feed
+  tone: friendly
+  languages: [en, hinglish, hi, ta]
+  allowed_actions: [reattempt, address, prepaid, rto]
+  ops_contact: "support@dellivery.example"
+
+# Two deliberately different brands for the demo. Match is case-insensitive on the feed's brand name.
+brands:
+  "Lumen Luxe":
+    tone: formal
+    languages: [en, hi]
+    allowed_actions: [reattempt, address, rto]   # luxury brand: no COD->prepaid switch over chat
+    ops_contact: "concierge@lumenluxe.example"
+  "Snackbox":
+    tone: friendly
+    languages: [en, hinglish, hi, ta]
+    allowed_actions: [reattempt, address, prepaid]   # perishables: no return offered by bot, ops decides
+    ops_contact: "help@snackbox.example"

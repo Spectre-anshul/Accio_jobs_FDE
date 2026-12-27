@@ -1,0 +1,11 @@
+# Plain HTTP on :80. CloudFront in front provides HTTPS.
+:80 {
+	encode gzip
+	reverse_proxy app:8000 {
+		transport http {
+			read_timeout 60s
+			write_timeout 60s
+		}
+	}
+	# keep request bodies out of logs (no access log configured)
+}
