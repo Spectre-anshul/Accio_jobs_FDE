@@ -2,7 +2,7 @@
 
 A chat agent that contacts customers after a failed delivery (NDR), agrees a fix with them in English, Hinglish, Hindi or Tamil, and writes it back to the TMS safely.
 
-- **Live:** `https://<cloudfront-domain>` (see the submission form)
+- **Live:** https://65-2-75-187.sslip.io (EC2 in Mumbai, Caddy with Let's Encrypt; CloudFront is scripted but waits on AWS account verification)
 - **Ops console:** `/ops` (the password is in the submission form, not this repo)
 - **Eval hooks:** `POST /api/eval/conversations`, `POST /api/eval/conversations/{id}/messages`
 - **Discovery note:** [docs/discovery.md](docs/discovery.md) · **Build plan:** [ROADMAP.md](ROADMAP.md)
@@ -41,7 +41,7 @@ TMS ──poll + webhook──▶ ingest ──▶ shipments ──▶ engine (s
 python -m pip install -r requirements-dev.txt
 cp .env.example .env        # fill in TMS_BASE_URL, TMS_API_KEY, CONSOLE_PASSWORD
 python -m uvicorn app.main:app --reload
-python -m pytest -q         # 43 tests against a fake TMS that behaves like the sandbox
+python -m pytest -q         # 47 tests against a fake TMS that behaves like the sandbox
 ```
 
 ## Deploy (AWS, one command)
@@ -59,7 +59,10 @@ CloudFront: all methods allowed, caching off, origin timeout 60 s, HTTPS. Port 8
 Lost response leads to one booking only · two "yes" messages lead to one booking · 500 ×3 then success · 429 `Retry-After` · 4xx not retried · pagination · Sunday, 4 days ahead and near-midnight dates · 5-digit, invalid and unserviceable pincodes · STOP then silence · "stop wasting my time" is not an opt-out · "Discount do toh le lunga" leads to no write · slot change before and after booking (new key) · takeover silences the agent · LLM payload has no PII · Hindi and Tamil script replies.
 
 ## Eval results
-See [docs/eval_results.md](docs/eval_results.md) (filled in by `python evals/run_samples.py`).
+- **300/300 sample conversations (100%)**, rules only, LLM off: [docs/eval_results.md](docs/eval_results.md) (`python evals/run_samples.py`). Expect lower on unseen phrasing; the LLM fallback exists for that.
+- **₹ per rescued shipment: ₹0.00 LLM cost** on the samples (no LLM call needed). With Nova Lite as fallback, about ₹0.005 per call, still far under ₹10. WhatsApp fees are extra.
+- **Live sandbox: 11/11 scenarios** through the public URL (`python evals/live_check.py --base https://65-2-75-187.sslip.io`).
+- LLM: Bedrock Nova Lite (`ap-southeast-2`) is configured, but the AWS account is still being verified, so calls fail fast and the bot asks a clarifying question instead.
 
 ## Limits
 - Opt-out is stored per shipment (TMS `opt-out` and our state) and, for the real feed, per phone number within that tenant. Evaluator and sandbox conversations skip the phone-level block because the sandbox gives every generated NDR the same test phone.
