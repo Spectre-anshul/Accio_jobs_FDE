@@ -26,10 +26,10 @@ if ! aws iam get-role --role-name "$ROLE" >/dev/null 2>&1; then
     "Version":"2012-10-17","Statement":[{"Effect":"Allow","Principal":{"Service":"ec2.amazonaws.com"},"Action":"sts:AssumeRole"}]}' >/dev/null
   aws iam attach-role-policy --role-name "$ROLE" --policy-arn arn:aws:iam::aws:policy/AmazonSSMManagedInstanceCore
 fi
-aws iam put-role-policy --role-name "$ROLE" --policy-name bedrock-haiku-only --policy-document "{
+aws iam put-role-policy --role-name "$ROLE" --policy-name bedrock-small-models-only --policy-document "{
   \"Version\":\"2012-10-17\",\"Statement\":[{\"Effect\":\"Allow\",
   \"Action\":[\"bedrock:InvokeModel\",\"bedrock:InvokeModelWithResponseStream\"],
-  \"Resource\":[\"arn:aws:bedrock:*::foundation-model/anthropic.claude-haiku-*\",
+  \"Resource\":[\"arn:aws:bedrock:*::foundation-model/anthropic.claude-haiku-*\",\"arn:aws:bedrock:*::foundation-model/amazon.nova-*\",\"arn:aws:bedrock:*:$ACCOUNT:inference-profile/*amazon.nova-*\",
                \"arn:aws:bedrock:*:$ACCOUNT:inference-profile/*anthropic.claude-haiku-*\"]}]}"
 if ! aws iam get-instance-profile --instance-profile-name "$ROLE" >/dev/null 2>&1; then
   aws iam create-instance-profile --instance-profile-name "$ROLE" >/dev/null
