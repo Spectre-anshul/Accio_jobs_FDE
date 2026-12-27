@@ -10,13 +10,14 @@ default:
 
 # Two deliberately different brands for the demo. Match is case-insensitive on the feed's brand name.
 brands:
-  "Lumen Luxe":
-    tone: formal
-    languages: [en, hi]
-    allowed_actions: [reattempt, address, rto]   # luxury brand: no COD->prepaid switch over chat
-    ops_contact: "concierge@lumenluxe.example"
-  "Snackbox":
+  # Example settings for two brands from the pilot feed (illustrative, not agreed with the brands).
+  "Lenskart Lite":
+    tone: formal                                  # no exclamation marks
+    languages: [en, hinglish, hi, ta]
+    allowed_actions: [reattempt, address, rto]    # prescription orders: no COD->prepaid switch over chat
+    ops_contact: "lenskart-ndr@dellivery.example"
+  "Wakefit":
     tone: friendly
     languages: [en, hinglish, hi, ta]
-    allowed_actions: [reattempt, address, prepaid]   # perishables: no return offered by bot, ops decides
-    ops_contact: "help@snackbox.example"
+    allowed_actions: [reattempt, address, prepaid]   # bulky items: return decided by ops, not offered by the bot
+    ops_contact: "wakefit-ndr@dellivery.example"

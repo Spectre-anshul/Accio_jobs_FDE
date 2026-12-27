@@ -84,7 +84,8 @@ STOP_PATTERNS = [
     r"\bunsubscribe\b", r"\bopt[- ]?out\b", r"\bremove my number\b",
     r"\b(message|messages|msg|sms|call|contact)( karna)? (mat|band|bandh|na|mt) (karo|kariye|kijiye|bhejo|bhejna|karna)",
     r"\b(mat|band|bandh) (karo|kar do|kardo) (message|msg|messages)",
-    r"\bmessage bhejna band\b", r"\bmsg mat\b", r"\bmessage mat\b",
+    r"\bmessage bhejna band\b", r"\bmsg mat\b", r"\bmessage mat\b", r"\bbhejna band\b", r"\bmat bhejo\b",
+    r"^stop[\s,!.]+(?!wasting|being|lying|this nonsense|the nonsense|acting)(bhej|send|messag|msg|text|band|karo|now|please|pls|it|all|contact|call)",
     r"मैसेज (मत|बंद|ना)", r"मेसेज (मत|बंद|ना)", r"संदेश (मत|बंद|ना)", r"मैसेज भेजना बंद", r"कॉल (मत|बंद)",
     r"மெசேஜ்.*(வேண்டாம்|அனுப்பாதீர்கள்|அனுப்ப வேண்டாம்|நிறுத்து)", r"செய்தி.*(வேண்டாம்|அனுப்பாதீர்கள்|நிறுத்து)",
     r"(தொடர்பு கொள்ள|அழைக்க) வேண்டாம்",
@@ -102,7 +103,7 @@ ABUSE_WORDS = [
     "idiot", "idiots", "useless", "stupid", "nonsense", "bloody", "damn", "shut up", "moron", "fools", "fool",
     "rubbish", "pathetic", "bakwas", "bewakoof", "bevkoof", "pagal", "chutiya", "kamina", "kameene", "saala",
     "sala", "ullu", "gadha", "gadhe", "nalayak", "harami", "bekaar", "bekar", "wasting my time", "waste of time",
-    "बेवकूफ", "बकवास", "पागल", "गधे", "बेकार", "नालायक", "முட்டாள்", "மடையன்", "பைத்தியம்", "வீண்",
+    "बेवकूफ", "बकवास", "पागल", "गधे", "बेकार", "नालायक", "முட்டாள்", "மடையன்", "பைத்தியம்", "வீண்", "பயனற்ற", "தொல்லை", "உபயோகமில்லாத", "நிகम्मे", "निकम्मे", "बदतमीज़", "घटिया",
     "fraud", "cheat", "cheaters", "chor", "worst service", "hell",
 ]
 
@@ -292,7 +293,7 @@ def valid_slots(d: date, now: datetime | None = None) -> list[str]:
 # ---------------------------------------------------------------- intents
 PREPAID_WORDS = ["online", "upi", "prepaid", "pay now", "card", "gpay", "google pay", "phonepe", "phone pe", "paytm",
                  "payment link", "pay link", "link bhej", "link send", "net banking", "netbanking", "pay online",
-                 "ऑनलाइन", "यूपीआई", "पेमेंट लिंक", "ஆன்லைன்", "லிங்க்", "online pay", "pay by link", "credit card",
+                 "ऑनलाइन", "यूपीआई", "पेमेंट लिंक", "ஆன்லைன", "லிங்க்", "யுபிஐ", "ஜிபே", "online pay", "pay by link", "credit card",
                  "debit card", "pay via"]
 RTO_WORDS = ["return it", "return the", "return kar", "return karo", "return kardo", "return back", "send it back",
              "send back", "cancel", "wapas", "vapas", "nahi chahiye", "nahin chahiye", "nhi chahiye", "nahi chaiye",

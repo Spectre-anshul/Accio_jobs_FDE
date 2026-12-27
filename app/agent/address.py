@@ -97,6 +97,14 @@ def parse_address(text: str) -> dict:
         work = re.sub(r"(?:pin\s*code|pincode|pin|zip|पिनकोड|पिन कोड|पिन|பின்கோடு|பின் கோடு)?\s*[:\-#]?\s*" + re.escape(raw[:3]) + r"\s?" + re.escape(raw[3:]),
                       " , ", work, flags=re.I)
 
+    # Drop chat sentences ("House no is missing.", "पता गलत है।") that carry no address digits.
+    sentences = [s for s in re.split(r"(?<=[.।!?])\s+", work) if s.strip()]
+    with_digits = [s for s in sentences if re.search(r"\d", s)]
+    if with_digits and len(with_digits) < len(sentences):
+        work = " , ".join(with_digits)
+    # "Full address: B-17, ..." -> keep what follows the colon
+    work = re.sub(r"^.*?\b(?:address|addr|pata)\b\s*(?:is|hai)?\s*:\s*", "", work, flags=re.I)
+    work = re.sub(r"^.*?(?:पता|முகவரி)\s*(?:है)?\s*:\s*", "", work)
     clauses = [_strip_lead(c) for c in re.split(r"[,\n;]|\.(?=\s)|\s+and\s+|\s+aur\s+", work)]
     parts = []
     for c in clauses:
