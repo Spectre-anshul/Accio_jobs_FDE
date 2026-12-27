@@ -1,5 +1,5 @@
-# Plain HTTP on :80. CloudFront in front provides HTTPS.
-:80 {
+# SITE_ADDRESS=":80" (behind CloudFront) or a hostname such as "1-2-3-4.sslip.io" for automatic HTTPS.
+{$SITE_ADDRESS::80} {
 	encode gzip
 	reverse_proxy app:8000 {
 		transport http {
@@ -7,5 +7,4 @@
 			write_timeout 60s
 		}
 	}
-	# keep request bodies out of logs (no access log configured)
 }

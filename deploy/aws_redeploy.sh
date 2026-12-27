@@ -3,7 +3,7 @@
 # Pass --env to also push the local .env to the server.
 set -euo pipefail
 REGION="${AWS_REGION_DEPLOY:-ap-south-1}"
-export AWS_DEFAULT_REGION="$REGION" AWS_PAGER=""
+export AWS_DEFAULT_REGION="$REGION" AWS_PAGER="" MSYS_NO_PATHCONV=1 MSYS2_ARG_CONV_EXCL="*"
 IID=$(grep '^IID=' deploy/.state | tail -1 | cut -d= -f2)
 CMD="cd /opt/ndr && git pull -q"
 if [ "${1:-}" = "--env" ]; then

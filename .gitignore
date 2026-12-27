@@ -16,3 +16,4 @@ venv/
 .idea/
 deploy/.state
 1797841775583-dellivery_pack_v1.1/
+deploy/.tmp/

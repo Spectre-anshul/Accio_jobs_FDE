@@ -9,7 +9,8 @@ NAME="ndr-rescue"
 REPO="${REPO_URL:-https://github.com/Spectre-anshul/Accio_jobs_FDE.git}"
 TYPE="${INSTANCE_TYPE:-t3.small}"
 STATE="deploy/.state"
-export AWS_DEFAULT_REGION="$REGION" AWS_PAGER=""
+export AWS_DEFAULT_REGION="$REGION" AWS_PAGER="" MSYS_NO_PATHCONV=1 MSYS2_ARG_CONV_EXCL="*"
+TMPD="deploy/.tmp"; mkdir -p "$TMPD"
 
 [ -f .env ] || { echo "Missing .env (copy .env.example and fill it in)"; exit 1; }
 touch "$STATE"
@@ -53,7 +54,7 @@ IID=$(get IID)
 if [ -z "$IID" ]; then
   AMI=$(aws ssm get-parameter --name /aws/service/canonical/ubuntu/server/24.04/stable/current/amd64/hvm/ebs-gp3/ami-id --query Parameter.Value --output text)
   ENV_B64=$(base64 -w0 .env 2>/dev/null || base64 .env | tr -d '\n')
-  cat > /tmp/ndr-userdata.sh <<EOF
+  cat > $TMPD/ndr-userdata.sh <<EOF
 #!/bin/bash
 set -eux
 apt-get update -y
@@ -66,12 +67,12 @@ mkdir -p data
 docker compose up -d --build
 EOF
   IID=$(aws ec2 run-instances --image-id "$AMI" --instance-type "$TYPE" --security-group-ids "$SG" \
-        --iam-instance-profile Name="$ROLE" --user-data file:///tmp/ndr-userdata.sh \
+        --iam-instance-profile Name="$ROLE" --user-data file://$TMPD/ndr-userdata.sh \
         --metadata-options HttpTokens=required,HttpEndpoint=enabled,HttpPutResponseHopLimit=2 \
         --block-device-mappings 'DeviceName=/dev/sda1,Ebs={VolumeSize=20,VolumeType=gp3}' \
         --tag-specifications "ResourceType=instance,Tags=[{Key=Name,Value=$NAME}]" \
         --query "Instances[0].InstanceId" --output text)
-  rm -f /tmp/ndr-userdata.sh
+  rm -f $TMPD/ndr-userdata.sh
   put IID "$IID"
 fi
 echo "instance $IID"
@@ -83,7 +84,7 @@ echo "origin $DNS"
 CF=$(get CF)
 if [ -z "$CF" ]; then
   REF="$NAME-$(date +%s)"
-  cat > /tmp/ndr-cf.json <<EOF
+  cat > $TMPD/ndr-cf.json <<EOF
 {
   "CallerReference": "$REF",
   "Comment": "$NAME",
@@ -105,8 +106,8 @@ if [ -z "$CF" ]; then
   }
 }
 EOF
-  OUT=$(aws cloudfront create-distribution --distribution-config file:///tmp/ndr-cf.json --query "Distribution.[Id,DomainName]" --output text)
-  rm -f /tmp/ndr-cf.json
+  OUT=$(aws cloudfront create-distribution --distribution-config file://$TMPD/ndr-cf.json --query "Distribution.[Id,DomainName]" --output text)
+  rm -f $TMPD/ndr-cf.json
   CF=$(echo "$OUT" | cut -f1); CFDNS=$(echo "$OUT" | cut -f2)
   put CF "$CF"; put CFDNS "$CFDNS"
 fi
