@@ -12,7 +12,7 @@ A chat agent that contacts customers after a failed delivery (NDR), agrees a fix
 ```
 TMS ──poll + webhook──▶ ingest ──▶ shipments ──▶ engine (state machine) ──▶ outbox ──▶ TMS writes
                                                    │   ▲
-                         customer chat / eval API ─┘   └─ rules first; LLM (Bedrock Haiku) only on masked text
+                         customer chat / eval API ─┘   └─ rules first; LLM (Bedrock: Nova Lite, or Claude Haiku when enabled) only on masked text
                                                    └──▶ ops console: queue, takeover, timeline, metrics
 ```
 

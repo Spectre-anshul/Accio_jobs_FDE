@@ -44,8 +44,8 @@ class Settings:
         self.reminder_after_minutes = _float("REMINDER_AFTER_MINUTES", "60")
         self.no_reply_handoff_minutes = _float("NO_REPLY_HANDOFF_MINUTES", "120")
         # USD per million tokens
-        self.llm_input_price = _float("LLM_INPUT_PRICE", "1.0")
-        self.llm_output_price = _float("LLM_OUTPUT_PRICE", "5.0")
+        self.llm_input_price = _float("LLM_INPUT_PRICE", "0.06")
+        self.llm_output_price = _float("LLM_OUTPUT_PRICE", "0.24")
         self.usd_inr = _float("USD_INR", "85")
         self.voice_enabled = _bool("VOICE_ENABLED")
         self.db_path = os.getenv("DB_PATH", "data/ndr.db")
